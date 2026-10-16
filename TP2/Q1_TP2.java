@@ -1,19 +1,14 @@
- 
 import java.io.BufferedReader;
 import java.io.FileReader;
 import java.io.IOException;
 import java.util.Scanner;
 
-// ============================================================================
-// CLASSE DATA
-// ============================================================================
 class Data {
     private int ano;
     private int mes;
     private int dia;
 
     public Data() {}
-
     public Data(int ano, int mes, int dia) {
         this.ano = ano;
         this.mes = mes;
@@ -31,9 +26,11 @@ class Data {
 
     public static Data parseData(String s) {
         String[] partes = s.split("-");
+        
         int ano = Integer.parseInt(partes[0].trim());
         int mes = Integer.parseInt(partes[1].trim());
         int dia = Integer.parseInt(partes[2].trim());
+
         return new Data(ano, mes, dia);
     }
 
@@ -42,9 +39,6 @@ class Data {
     }
 }
 
-// ============================================================================
-// CLASSE VEICULO
-// ============================================================================
 class Veiculo {
     private int id;
     private String marca;
@@ -138,7 +132,9 @@ class Veiculo {
         String modelo = p[2].trim();
         int ano = Integer.parseInt(p[3].trim());
         String categoria = p[4].trim();
+        
         String[] combustivel = p[5].trim().split(";");
+        
         int cilindros = Integer.parseInt(p[6].trim());
         double cilindrada = Double.parseDouble(p[7].trim());
         String transmissao = p[8].trim();
@@ -147,6 +143,7 @@ class Veiculo {
         double consumoEstrada = Double.parseDouble(p[11].trim());
         double co2 = Double.parseDouble(p[12].trim());
         boolean turbo = Boolean.parseBoolean(p[13].trim());
+        
         Data dataRegistro = Data.parseData(p[14].trim());
 
         return new Veiculo(id, marca, modelo, ano, categoria, combustivel,
@@ -176,16 +173,14 @@ class Veiculo {
     }
 }
 
-// ============================================================================
-// CLASSE LEITOR CSV
-// ============================================================================
 class LeitorCsv {
     static Veiculo[] ler(String caminhoArquivo) {
         Veiculo[] veiculos = new Veiculo[1000];
         int count = 0;
 
         try (BufferedReader br = new BufferedReader(new FileReader(caminhoArquivo))) {
-            br.readLine(); // Ignora o cabeçalho
+            br.readLine();
+            
             String linha;
             while ((linha = br.readLine()) != null) {
                 if (!linha.trim().isEmpty()) {
@@ -193,7 +188,6 @@ class LeitorCsv {
                 }
             }
         } catch (IOException e) {
-            // Silencia ou trata sem e.printStackTrace()
         }
 
         Veiculo[] resultado = new Veiculo[count];
@@ -202,28 +196,31 @@ class LeitorCsv {
     }
 }
 
-// ============================================================================
-// CLASSE PRINCIPAL
-// ============================================================================
 public class Q1_TP2 {
+
+    // Pesquisa sequencial simples
     private static Veiculo pesquisaSequencial(Veiculo[] veiculos, int idProcurado) {
         for (Veiculo v : veiculos) {
             if (v != null && v.getId() == idProcurado) {
-                return v;
+                return v; // Retorna o veículo assim que encontra o ID
             }
         }
-        return null;
+        return null; // Retorna null caso o ID não exista
     }
 
     public static void main(String[] args) {
-        String caminho = "veiculos.csv";
+        String caminho = "/tmp/veiculos.csv";
+        
+        // Carrega todos os veículos do dataset para o vetor
         Veiculo[] veiculos = LeitorCsv.ler(caminho);
 
+        // Processa os IDs fornecidos na entrada padrão até ler -1
         try (Scanner scanner = new Scanner(System.in)) {
             while (scanner.hasNextInt()) {
                 int id = scanner.nextInt();
-                if (id == -1) break;
+                if (id == -1) break; // Condição de parada
 
+                // Executa a busca sequencial pelo ID lido
                 Veiculo encontrado = pesquisaSequencial(veiculos, id);
                 if (encontrado != null) {
                     System.out.println(encontrado.format());

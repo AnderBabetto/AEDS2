@@ -1,0 +1,310 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <strings.h>
+
+typedef int bool;
+#define true 1
+#define false 0
+
+typedef struct {
+    int ano;
+    int mes;
+    int dia; 
+} Data;
+
+Data parseData(char* s) {
+    Data d;
+    d.ano = 0; 
+    d.mes = 0; 
+    d.dia = 0;
+    sscanf(s, "%d-%d-%d", &d.ano, &d.mes, &d.dia);
+    return d;
+}
+
+void formatData(Data d, char* buffer) {
+    sprintf(buffer, "%02d/%02d/%04d", d.dia, d.mes, d.ano);
+}
+
+typedef struct {
+    int id;                    
+    char marca[100];            
+    char modelo[100];           
+    int ano;                    
+    char categoria[100];      
+    char combustivel[10][50];  
+    int numCombustiveis;      
+    int cilindros;    
+    double cilindrada;  
+    char transmissao[100]; 
+    char tracao[100];        
+    double consumoCidade;    
+    double consumoEstrada;   
+    double co2;       
+    bool turbo;            
+    Data dataRegistro;        
+} Veiculo;
+
+typedef struct Celula {
+    Veiculo elemento;
+    struct Celula* prox;
+} Celula;
+
+typedef struct {
+    Celula* primeiro;
+    Celula* ultimo;
+} Lista;
+
+Celula* novaCelula(Veiculo elemento) {
+    Celula* nova = (Celula*) malloc(sizeof(Celula));
+    nova->elemento = elemento;
+    nova->prox = NULL;
+    return nova;
+}
+
+Lista* novaLista() {
+    Lista* l = (Lista*) malloc(sizeof(Lista));
+    l->primeiro = (Celula*) malloc(sizeof(Celula)); // Célula cabeça
+    l->primeiro->prox = NULL;
+    l->ultimo = l->primeiro;
+    return l;
+}
+
+void inserirFim(Lista* l, Veiculo x) {
+    l->ultimo->prox = novaCelula(x);
+    l->ultimo = l->ultimo->prox;
+}
+
+void freeLista(Lista* l) {
+    Celula* atual = l->primeiro;
+    while (atual != NULL) {
+        Celula* temp = atual;
+        atual = atual->prox;
+        free(temp);
+    }
+    free(l);
+}
+
+void trim(char* str) {
+    int start = 0;
+    int i = 0;
+    int len;
+
+    if (!str) return;
+
+    while (str[start] == ' ' || str[start] == '\t' || str[start] == '\r' || str[start] == '\n' || str[start] == '"') {
+        start++;
+    }
+
+    if (start > 0) {
+        while (str[start + i] != '\0') {
+            str[i] = str[start + i];
+            i++;
+        }
+        str[i] = '\0';
+    }
+
+    len = strlen(str);
+    while (len > 0 && (str[len - 1] == ' ' || str[len - 1] == '\t' || str[len - 1] == '\r' || str[len - 1] == '\n' || str[len - 1] == '"')) {
+        str[--len] = '\0';
+    }
+}
+
+Veiculo parseVeiculo(char* s) {
+    Veiculo v;
+    char copia[1024];
+    char campos[15][200];
+    int col = 0;
+    int ptr = 0;
+    int len;
+    int i;
+    char combCopy[200];
+    char* token;
+
+    strcpy(copia, s);
+    len = strlen(copia);
+
+    for (i = 0; i <= len && col < 15; i++) {
+        if (copia[i] == ',' || copia[i] == '\0' || copia[i] == '\r' || copia[i] == '\n') {
+            campos[col][ptr] = '\0';
+            trim(campos[col]);
+            col++;
+            ptr = 0;
+        } else {
+            campos[col][ptr++] = copia[i];
+        }
+    }
+
+    v.id = atoi(campos[0]);
+    strcpy(v.marca, campos[1]);
+    strcpy(v.modelo, campos[2]);
+    v.ano = atoi(campos[3]);
+    strcpy(v.categoria, campos[4]);
+
+    v.numCombustiveis = 0;
+    strcpy(combCopy, campos[5]);
+    token = strtok(combCopy, ";");
+    while (token != NULL) {
+        trim(token);
+        if (strlen(token) > 0) {
+            strcpy(v.combustivel[v.numCombustiveis++], token);
+        }
+        token = strtok(NULL, ";");
+    }
+
+    v.cilindros = atoi(campos[6]);
+    v.cilindrada = atof(campos[7]);
+    strcpy(v.transmissao, campos[8]);
+    strcpy(v.tracao, campos[9]);
+    v.consumoCidade = atof(campos[10]);
+    v.consumoEstrada = atof(campos[11]);
+    v.co2 = atof(campos[12]);
+
+    if (strcmp(campos[13], "true") == 0 || strcmp(campos[13], "TRUE") == 0 || strcmp(campos[13], "1") == 0) {
+        v.turbo = true;
+    } else {
+        v.turbo = false;
+    }
+
+    v.dataRegistro = parseData(campos[14]);
+    return v;
+}
+
+void formatConsumo(double val, char* buf) {
+    if (val == (long)val) {
+        sprintf(buf, "%ld", (long)val);
+    } else {
+        sprintf(buf, "%.2f", val);
+    }
+}
+
+void formatDoubleJava(double val, char* buf) {
+    if (val == (long)val) {
+        sprintf(buf, "%.1f", val);
+    } else {
+        sprintf(buf, "%g", val);
+    }
+}
+
+void formatVeiculo(Veiculo v, char* buffer) {
+    char dataBuf[30];
+    char combBuf[200];
+    char cilBuf[30], consCidBuf[30], consEstBuf[30], co2Buf[30];
+    int i;
+
+    formatData(v.dataRegistro, dataBuf);
+
+    strcpy(combBuf, "[");
+    for (i = 0; i < v.numCombustiveis; i++) {
+        strcat(combBuf, v.combustivel[i]);
+        if (i < v.numCombustiveis - 1) {
+            strcat(combBuf, ",");
+        }
+    }
+    strcat(combBuf, "]");
+
+    formatDoubleJava(v.cilindrada, cilBuf);
+    formatDoubleJava(v.co2, co2Buf);
+
+    formatConsumo(v.consumoCidade, consCidBuf);
+    formatConsumo(v.consumoEstrada, consEstBuf);
+
+    sprintf(buffer, "[%d ## %s ## %s ## %d ## %s ## %s ## %d ## %s ## %s ## %s ## %s ## %s ## %s ## %s ## %s]",
+            v.id, v.marca, v.modelo, v.ano, v.categoria, combBuf,
+            v.cilindros, cilBuf, v.transmissao, v.tracao,
+            consCidBuf, consEstBuf, co2Buf,
+            v.turbo ? "true" : "false", dataBuf);
+}
+
+Veiculo* lerCsv(const char* caminhoArquivo, int* n) {
+    FILE* file = fopen(caminhoArquivo, "r");
+    if (!file) {
+        file = fopen("veiculos.csv", "r");
+    }
+    if (!file) {
+        *n = 0;
+        return NULL;
+    }
+
+    int capacidade = 10000;
+    Veiculo* veiculos = (Veiculo*) malloc(capacidade * sizeof(Veiculo));
+    char linha[1024];
+    int count = 0;
+
+    if (fgets(linha, sizeof(linha), file) == NULL) {
+        fclose(file);
+        *n = 0;
+        return veiculos;
+    }
+
+    while (fgets(linha, sizeof(linha), file) != NULL) {
+        trim(linha);
+        if (strlen(linha) > 0) {
+            veiculos[count++] = parseVeiculo(linha);
+        }
+    }
+
+    fclose(file);
+    *n = count;
+    return veiculos;
+}
+
+int pesquisaSequencial(Veiculo* veiculos, int n, int idProcurado) {
+    int i;
+    for (i = 0; i < n; i++) {
+        if (veiculos[i].id == idProcurado) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+void selecaoLista(Lista* l) {
+    for (Celula* i = l->primeiro->prox; i != NULL; i = i->prox) {
+        Celula* menor = i;
+        for (Celula* j = i->prox; j != NULL; j = j->prox) {
+            if (strcasecmp(j->elemento.modelo, menor->elemento.modelo) < 0) {
+                menor = j;
+            }
+        }
+        if (menor != i) {
+            Veiculo temp = i->elemento;
+            i->elemento = menor->elemento;
+            menor->elemento = temp;
+        }
+    }
+}
+
+int main(void) {
+    int totalVeiculos = 0;
+    Veiculo* todosVeiculos = lerCsv("/tmp/veiculos.csv", &totalVeiculos);
+    Lista* listaSelecionados = novaLista();
+    char input[100];
+    char buffer[1024];
+    int pos;
+
+    if (!todosVeiculos || totalVeiculos == 0) {
+        return 0;
+    }
+
+    while (scanf("%s", input) == 1) {
+        if (strcmp(input, "FIM") == 0 || strcmp(input, "-1") == 0) {
+            break;
+        }
+        pos = pesquisaSequencial(todosVeiculos, totalVeiculos, atoi(input));
+        if (pos != -1) {
+            inserirFim(listaSelecionados, todosVeiculos[pos]);
+        }
+    }
+
+    selecaoLista(listaSelecionados);
+
+    for (Celula* i = listaSelecionados->primeiro->prox; i != NULL; i = i->prox) {
+        formatVeiculo(i->elemento, buffer);
+        printf("%s\n", buffer);
+    }
+
+    freeLista(listaSelecionados);
+    free(todosVeiculos);
+    return 0;
+}
