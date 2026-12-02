@@ -3,6 +3,48 @@
   "configurations": [
     {
       "type": "java",
+      "name": "Q11_TP4",
+      "request": "launch",
+      "mainClass": "Q11_TP4",
+      "projectName": "AEDS2_c182258a"
+    },
+    {
+      "type": "java",
+      "name": "Q9_TP4",
+      "request": "launch",
+      "mainClass": "Q9_TP4",
+      "projectName": "AEDS2_c182258a"
+    },
+    {
+      "type": "java",
+      "name": "Q7_TP4",
+      "request": "launch",
+      "mainClass": "Q7_TP4",
+      "projectName": "AEDS2_c182258a"
+    },
+    {
+      "type": "java",
+      "name": "Q5_TP4",
+      "request": "launch",
+      "mainClass": "Q5_TP4",
+      "projectName": "AEDS2_c182258a"
+    },
+    {
+      "type": "java",
+      "name": "Q4_TP4",
+      "request": "launch",
+      "mainClass": "Q4_TP4",
+      "projectName": "AEDS2_c182258a"
+    },
+    {
+      "type": "java",
+      "name": "Q2_TP4",
+      "request": "launch",
+      "mainClass": "Q2_TP4",
+      "projectName": "AEDS2_c182258a"
+    },
+    {
+      "type": "java",
       "name": "Q5_TP3",
       "request": "launch",
       "mainClass": "Q5_TP3",
